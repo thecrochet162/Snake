@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Snake Horizontal</title>
+
+<meta name="viewport"
+content="width=device-width, height=device-height, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+
+<style>
+body {
+    margin: 0;
+    background: black;
+    overflow: hidden;
+    font-family: Arial;
+}
+
+/* ROTAR */
+#rotate {
+    position: fixed;
+    inset: 0;
+    background: black;
+    color: white;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    z-index: 10;
+}
+
+/* MENÚ */
+#menu {
+    position: fixed;
+    inset: 0;
+    background: black;
+    color: white;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 25px;
+    z-index: 5;
+}
+
+#menu h1 {
+    font-size: 42px;
+}
+
+#menu button {
+    padding: 18px 40px;
+    font-size: 26px;
+    border-radius: 15px;
+    border: none;
+    background: #00ff00;
+    color: black;
+}
+
+/* JUEGO */
+#game {
+    display: none;
+    width: 100vw;
+    height: 100vh;
+    position: relative;
+}
+
+/* CANVAS */
+canvas {
+    background: black;
+    border: 4px solid #00ff00;
+    image-rendering: pixelated;
+    display: block;
+    margin: auto;
+}
+
+/* CONTROLES */
+.controls {
+    position: absolute;
+    left: 15px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: grid;
+    grid-template-rows: repeat(4, 90px);
+    gap: 12px;
+}
+
+.btn {
+    width: 90px;
+    height: 90px;
+    font-size: 36px;
+    background: #00ff00;
+    color: black;
+    border-radius: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    user-select: none;
+}
+</style>
+</head>
+<body>
+
+<div id="rotate">🔄 Gira el teléfono</div>
+
+<!-- MENÚ -->
+<div id="menu">
+    <h1>🐍 Snake</h1>
+    <button onclick="startGame()">▶️ Jugar</button>
+</div>
+
+<!-- JUEGO -->
+<div id="game">
+    <div class="controls">
+        <div class="btn" onclick="setDir('UP')">⬆️</div>
+        <div class="btn" onclick="setDir('LEFT')">⬅️</div>
+        <div class="btn" onclick="setDir('DOWN')">⬇️</div>
+        <div class="btn" onclick="setDir('RIGHT')">➡️</div>
+    </div>
+    <canvas id="canvas"></canvas>
+</div>
+
+<script>
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+let box, cols, rows;
+let snake, dir, food, loop;
+
+// ORIENTACIÓN
+function checkOrientation() {
+    if (innerHeight > innerWidth) {
+        document.getElementById("rotate").style.display = "flex";
+        document.getElementById("game").style.display = "none";
+    } else {
+        document.getElementById("rotate").style.display = "none";
+        document.getElementById("game").style.display = "block";
+    }
+}
+window.addEventListener("resize", initGame);
+
+// INICIAR JUEGO
+function startGame() {
+    document.getElementById("menu").style.display = "none";
+    document.getElementById("game").style.display = "block";
+    initGame();
+}
+
+// CONFIGURACIÓN
+function initGame() {
+    checkOrientation();
+
+    const controlSpace = 140;
+    const w = innerWidth - controlSpace;
+    const h = innerHeight - 20;
+
+    box = Math.floor(Math.min(w / 20, h / 15));
+    cols = Math.floor(w / box);
+    rows = Math.floor(h / box);
+
+    canvas.width = cols * box;
+    canvas.height = rows * box;
+
+    snake = [{
+        x: Math.floor(cols / 2) * box,
+        y: Math.floor(rows / 2) * box
+    }];
+
+    dir = "RIGHT";
+    food = spawnFood();
+
+    clearInterval(loop);
+    loop = setInterval(draw, 220);
+}
+
+// COMIDA
+function spawnFood() {
+    return {
+        x: Math.floor(Math.random() * cols) * box,
+        y: Math.floor(Math.random() * rows) * box
+    };
+}
+
+// DIRECCIÓN
+function setDir(d) {
+    if (d === "LEFT" && dir !== "RIGHT") dir = d;
+    if (d === "RIGHT" && dir !== "LEFT") dir = d;
+    if (d === "UP" && dir !== "DOWN") dir = d;
+    if (d === "DOWN" && dir !== "UP") dir = d;
+}
+
+// LOOP
+function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    ctx.fillStyle = "red";
+    ctx.fillRect(food.x, food.y, box, box);
+
+    ctx.fillStyle = "#00ff00";
+    snake.forEach(s => ctx.fillRect(s.x, s.y, box, box));
+
+    let head = { ...snake[0] };
+    if (dir === "LEFT") head.x -= box;
+    if (dir === "RIGHT") head.x += box;
+    if (dir === "UP") head.y -= box;
+    if (dir === "DOWN") head.y += box;
+
+    if (
+        head.x < 0 || head.y < 0 ||
+        head.x >= canvas.width ||
+        head.y >= canvas.height
+    ) {
+        clearInterval(loop);
+        document.getElementById("menu").style.display = "flex";
+        document.getElementById("game").style.display = "none";
+        return;
+    }
+
+    if (head.x === food.x && head.y === food.y) {
+        food = spawnFood();
+    } else {
+        snake.pop();
+    }
+
+    snake.unshift(head);
+}
+</script>
+
+</body>
+</html>
